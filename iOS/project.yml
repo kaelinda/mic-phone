@@ -1,0 +1,50 @@
+name: MicPhone
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  minimumXcodeGenVersion: 2.40.0
+packages:
+  MicPhoneLocal:
+    path: ..
+targets:
+  MicPhoneIOS:
+    type: application
+    platform: iOS
+    sources:
+      - MicPhone
+      - path: ../LICENSE
+        group: Resources
+        buildPhase: resources
+    dependencies:
+      - package: MicPhoneLocal
+        product: MicPhoneLink
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.micphone.ios
+        PRODUCT_NAME: MicPhoneIOS
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.6.0"
+        CURRENT_PROJECT_VERSION: "12"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIconVoice
+        CODE_SIGN_STYLE: Automatic
+        INFOPLIST_FILE: Info.plist
+    scheme:
+      gatherCoverageData: false
+      testTargets:
+        - MicPhoneUITests
+  MicPhoneUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MicPhoneUITests]
+    dependencies:
+      - target: MicPhoneIOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.micphone.uitests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+        TEST_TARGET_NAME: MicPhoneIOS

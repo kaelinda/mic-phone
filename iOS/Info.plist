@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+    <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+    <key>CFBundleDisplayName</key><string>Mic Phone</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+    <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>NSCameraUsageDescription</key><string>扫描 Mac 上的 Mic Phone 二维码，配对这台电脑。</string>
+    <key>NSLocalNetworkUsageDescription</key><string>在局域网内连接已配对的 Mac，发送快捷键操作和麦克风音频。</string>
+    <key>NSMicrophoneUsageDescription</key><string>将声音实时传给已配对的 Mac。语音输入仅在主按钮按下时收音。无线麦克风点「开始收音」后可在锁屏时继续，点「停止收音」即可结束。</string>
+    <key>UIBackgroundModes</key><array><string>audio</string></array>
+    <key>NSBonjourServices</key><array><string>_micphone._tcp</string></array>
+    <key>UILaunchScreen</key><dict/>
+    <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+    <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
+</dict></plist>

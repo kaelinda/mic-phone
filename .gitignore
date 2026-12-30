@@ -1,0 +1,22 @@
+.build/
+.swiftpm/
+build/
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Local testing and signing
+/data/
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
+*.provisionprofile
+*.xcarchive/
+*.ipa
