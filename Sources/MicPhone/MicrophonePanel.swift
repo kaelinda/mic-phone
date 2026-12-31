@@ -150,12 +150,9 @@ struct MicrophonePanel: View {
             }
             .buttonStyle(.plain)
             .help("查看驱动和音频设备的检测结果")
-            if !remote.audioAvailable && remote.audioState == .idle {
-                VStack(alignment: .leading, spacing: 8) {
-                    DriverSetup(log: remote.diagnostics, recheck: remote.recheckMicrophone)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 12)
-            }
+            DriverSetup(log: remote.diagnostics, recheck: remote.recheckMicrophone,
+                        audioBusy: remote.audioState != .idle, showAdvice: !remote.audioAvailable)
+                .padding(.leading, 43).padding(.bottom, 12)
             Divider()
             Button { navigate(.overview) } label: {
                 HStack(spacing: 11) {

@@ -3,6 +3,24 @@ import XCTest
 @testable import MicPhoneLink
 
 final class DriverFilesTests: XCTestCase {
+    func testAvailableDriverCanUpdateWithoutFailingHealthCheck() {
+        var files = DriverFiles(installed: true, issue: nil, detail: "", version: "0.3.0")
+        XCTAssertEqual(files.action(bundledVersion: "0.3.1"), .update)
+        XCTAssertNil(files.issue)
+        XCTAssertNil(files.action(bundledVersion: nil))
+        files.version = "0.3.1"
+        XCTAssertNil(files.action(bundledVersion: "0.3.1"))
+        files.version = "0.3.9"
+        XCTAssertEqual(files.action(bundledVersion: "0.3.10"), .update)
+        files.version = "0.3.10"
+        XCTAssertNil(files.action(bundledVersion: "0.3.9"))
+        files.version = nil
+        XCTAssertNil(files.action(bundledVersion: "0.3.1"))
+        for invalid in ["", "0..1", ".3.1", "0.3.", "0.3.1-beta", "0.3.1.2"] {
+            XCTAssertNil(DriverFiles.validVersion(invalid))
+        }
+    }
+
     private func fixture() throws -> URL {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -14,6 +32,7 @@ final class DriverFilesTests: XCTestCase {
         let url = try fixture()
         let missing = DriverFiles.inspect(at: url)
         XCTAssertFalse(missing.installed)
+        XCTAssertEqual(missing.action(bundledVersion: "0.3.1"), .install)
         XCTAssertNotNil(missing.issue)
 
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -35,6 +54,8 @@ final class DriverFilesTests: XCTestCase {
         try PropertyListEncoder().encode(info).write(to: plist)
         let result = DriverFiles.inspect(at: url)
         XCTAssertEqual(result.issue, "驱动文件缺少执行权限")
+        XCTAssertEqual(result.version, "0.3.0")
+        XCTAssertEqual(result.action(bundledVersion: "0.3.1"), .repair)
         XCTAssertTrue(result.detail.contains("0.3.0"))
         XCTAssertTrue(result.detail.contains("架构无法读取"))
         XCTAssertTrue(result.detail.contains("OSStatus"))
@@ -48,6 +69,7 @@ final class DriverFilesTests: XCTestCase {
         try PropertyListEncoder().encode(info).write(to: plist)
         let invalid = DriverFiles.inspect(at: url)
         XCTAssertNotNil(invalid.issue)
+        XCTAssertNil(invalid.version)
         XCTAssertFalse(invalid.detail.contains("Private Name"))
     }
 }

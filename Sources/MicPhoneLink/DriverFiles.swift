@@ -7,6 +7,25 @@ struct DriverFiles: Equatable {
     let installed: Bool
     let issue: String?
     let detail: String
+    var version: String?
+
+    static func validVersion(_ value: String?) -> String? {
+        guard let value, (1...32).contains(value.utf8.count) else { return nil }
+        let parts = value.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { "0123456789".contains($0) } })
+        else { return nil }
+        return value
+    }
+
+    func action(bundledVersion: String?) -> MacDiagnostics.DriverAction? {
+        guard installed else { return .install }
+        if let version, let bundledVersion {
+            let order = version.compare(bundledVersion, options: .numeric)
+            if order == .orderedDescending { return nil }
+            if order == .orderedAscending && issue == nil { return .update }
+        }
+        return issue == nil ? nil : .repair
+    }
 
     static func inspect(at url: URL = URL(fileURLWithPath: "/Library/Audio/Plug-Ins/HAL/MicPhone.driver")) -> Self {
         let files = FileManager.default
@@ -21,10 +40,11 @@ struct DriverFiles: Equatable {
         let binary = url.appendingPathComponent("Contents/MacOS/MicPhone")
         var notes = ["已找到 MicPhone.driver"]
         var issue: String?
+        var version: String?
         if let data = try? Data(contentsOf: plist),
            let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
-            if let version = info["CFBundleShortVersionString"] as? String,
-               (1...32).contains(version.utf8.count), version.allSatisfy({ "0123456789.".contains($0) }) {
+            version = validVersion(info["CFBundleShortVersionString"] as? String)
+            if let version {
                 notes.append("版本 \(version)")
             } else {
                 notes.append("版本未知")
@@ -63,7 +83,7 @@ struct DriverFiles: Equatable {
             notes.append(check.detail)
             if !check.valid { issue = issue ?? "驱动签名校验未通过" }
         }
-        return Self(installed: true, issue: issue, detail: notes.joined(separator: "，"))
+        return Self(installed: true, issue: issue, detail: notes.joined(separator: "，"), version: version)
     }
 
     private static func signature(at url: URL) -> (valid: Bool, detail: String) {

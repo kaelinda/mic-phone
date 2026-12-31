@@ -32,6 +32,8 @@ enum RemoteLayout {
 struct DriverSetup: View {
     @ObservedObject var log: MacDiagnostics
     let recheck: () -> Void
+    var audioBusy = false
+    var showAdvice = true
     @State private var openFailed = false
 
     private var package: URL? {
@@ -39,27 +41,49 @@ struct DriverSetup: View {
         return Bundle.main.url(forResource: "MicPhoneDriver", withExtension: "pkg")
     }
 
+    private var versions: String {
+        if log.inspecting { return "正在检查驱动文件…" }
+        let installed = log.driverInstalled ? "已安装 \(log.installedDriverVersion ?? "版本未知")" : "未安装驱动"
+        guard let bundled = log.bundledDriverVersion, package != nil else { return installed }
+        return "\(installed)  ·  App 内置 \(bundled)"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if log.inspecting {
-                Text("正在检查驱动文件…")
-            } else if log.driverInstalled {
-                Text(log.advice)
-            } else {
-                Text("使用 iPhone 收音需在这台 Mac 上安装驱动，按系统提示授权即可。只用键盘遥控可跳过。")
+            if !log.inspecting {
+                if log.driverNeedsInstall || showAdvice {
+                    Text(log.driverInstalled ? log.advice : "使用 iPhone 收音需在这台 Mac 上安装驱动，按系统提示授权即可。只用键盘遥控可跳过。")
+                }
+                if package == nil {
+                    Text("缺少内置安装包。请用 ./scripts/build-app.sh 重新构建并打开 Mic Phone.app。")
+                        .textSelection(.enabled)
+                } else if audioBusy && log.driverAction != nil {
+                    Text("请先退出语音输入或停止收音，再安装驱动。")
+                }
             }
-            if !log.inspecting && log.driverNeedsInstall && package == nil {
-                Text("缺少内置安装包。请用 ./scripts/build-app.sh 重新构建并打开 Mic Phone.app。")
-                    .textSelection(.enabled)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text(versions).fixedSize()
+                    Spacer(minLength: 8)
+                    actions
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(versions)
+                    actions
+                }
             }
         }
         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var actions: some View {
         HStack {
-            if !log.inspecting, log.driverNeedsInstall, let package {
-                Button(log.driverInstalled ? "重新安装…" : "安装驱动…") {
+            if !log.inspecting, let action = log.driverAction, let package {
+                Button(action.rawValue) {
                     openFailed = !NSWorkspace.shared.open(package)
                     log.installerOpened(!openFailed)
                 }
+                .disabled(audioBusy)
                 .buttonStyle(.borderedProminent)
                 .alert("无法打开驱动安装包", isPresented: $openFailed) {
                     Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([package]) }
@@ -68,12 +92,9 @@ struct DriverSetup: View {
                     Text("请在访达中用系统的“安装器”打开 MicPhoneDriver.pkg。")
                 }
             }
-            if log.driverNeedsInstall {
-                Button("重新检测", action: recheck).disabled(log.inspecting)
-            } else {
-                Button("重新检测", action: recheck).buttonStyle(.borderedProminent).disabled(log.inspecting)
-            }
+            Button("重新检测", action: recheck).disabled(log.inspecting)
         }
+        .foregroundStyle(.primary).fixedSize()
     }
 }
 
