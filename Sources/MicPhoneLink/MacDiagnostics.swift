@@ -6,6 +6,12 @@ import Foundation
 /// pairing material or audio samples. No updates per audio frame.
 @MainActor
 public final class MacDiagnostics: ObservableObject {
+    public enum DriverAction: String {
+        case install = "安装驱动…"
+        case repair = "重新安装…"
+        case update = "更新驱动…"
+    }
+
     public struct Entry: Identifiable {
         public let id = UUID()
         public let time: String
@@ -25,6 +31,11 @@ public final class MacDiagnostics: ObservableObject {
     @Published private var endpoints: [Check] = []
     @Published private var files: DriverFiles?
     public var driverNeedsInstall: Bool { files?.issue != nil }
+    public var installedDriverVersion: String? { files?.version }
+    public let bundledDriverVersion = DriverFiles.validVersion(
+        Bundle.main.object(forInfoDictionaryKey: "MicPhoneDriverVersion") as? String
+    )
+    public var driverAction: DriverAction? { files?.action(bundledVersion: bundledDriverVersion) }
     @Published public private(set) var inspecting = false
     private var fileTask: Task<Void, Never>?
     private let clock: DateFormatter = {

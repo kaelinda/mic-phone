@@ -67,6 +67,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
+driverVersion="$(plutil -extract CFBundleShortVersionString raw build/driver/MicPhone.driver/Contents/Info.plist)"
+plutil -insert MicPhoneDriverVersion -string "$driverVersion" "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
 codesign --force --sign "$identity" --timestamp=none "$app"
 codesign --verify --strict -R="identifier \"local.micphone.mac\" and anchor apple generic and certificate leaf = H\"$identity\"" "$app"
